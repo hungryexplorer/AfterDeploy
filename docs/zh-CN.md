@@ -16,7 +16,9 @@ npx playwright install chromium
 npm run demo
 ```
 
-如果机器已安装 Chrome 或 Edge，可以跳过下载 Chromium。打开终端输出的本地 HTML 链接。每次执行都会在 `afterdeploy-report/` 下生成独立目录。报告支持切换三种策略、放大截图、展开每次运行的请求记录。截图和应用错误可能包含业务信息，对外分享前请检查内容。
+如果机器已安装 Chrome 或 Edge，可以跳过下载 Chromium。打开终端输出的本地 HTML 链接。每次执行都会在 `afterdeploy-report/` 下生成独立目录。报告支持切换三种策略、放大截图、展开每次运行的请求记录。
+
+向同事说明结果时，可以复制 [summary.md 示例](sample-summary.md) 这样的短表。工具会写入检查名称和响应类型统计，省略应用报错、截图和请求路径。检查名称请使用通用描述。工具不会自动发布评论。
 
 | 旧脚本请求发生时的服务器行为 | 演示结果 |
 | --- | --- |
@@ -37,6 +39,12 @@ npm run demo
 node bin/afterdeploy.mjs test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
+已经有两个构建、测试脚本和 Chrome 或 Edge 时，也可以在自己的应用目录直接运行下面的命令。npm 会从 GitHub 获取工具并临时安装依赖，无需克隆仓库。CI 中建议把 `refs/heads/main` 换成已审阅的完整提交号。
+
+```sh
+npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/refs/heads/main.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
+```
+
 工具分别运行 A → A、B → B、A → B。两组对照都成功，且观测到只存在于旧版的 JS 或 CSS 加载请求，才具备判断条件。一次通过只对该路径和策略有效。
 
 | 退出码 | 解释 |
@@ -51,4 +59,6 @@ node bin/afterdeploy.mjs test --from ./dist-A --to ./dist-B --flow ./journey.mjs
 
 首版专注静态应用首次加载延迟模块的场景。拦截外部请求，禁用 Service Worker 和浏览器 HTTP 缓存。无法覆盖真实 CDN 缓存、后台接口变化、服务端渲染或同名脚本被原地替换。只运行可信构建和可信脚本。
 
-[复现 IT Tools 和 Mermaid Live Editor 实验](../examples/README.md) · [判定细节](method.md) · [英文首页](../README.md)
+[复现 IT Tools、Mermaid Live Editor 和 FreeCut 实验](../examples/README.md) · [判定细节](method.md) · [英文首页](../README.md)
+
+还可以运行 `npm run compare`，把同一组构建交给独立的 Playwright 脚本和 AfterDeploy。五组实验都分别检查预览与草稿。其中一组故意让两个目录指向同一版，普通业务检查全绿，但 AfterDeploy 会拒绝给出跨版本通过的结论。[对照方法](comparison.md)

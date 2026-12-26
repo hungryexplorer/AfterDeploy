@@ -1,14 +1,17 @@
-"""Fetch optional, pinned production builds for AfterDeploy (Python 3.9+).
+"""Fetch pinned application builds or build inputs for AfterDeploy (Python 3.9+).
 
 Run from the repository root: python examples/download.py it-tools
                            or python examples/download.py mermaid
+                           or python examples/download.py freecut
 
 IT-Tools by CorentinTh and contributors (GPL-3.0)
 https://github.com/CorentinTh/it-tools
 Mermaid Live Editor by the Mermaid contributors (MIT)
 https://github.com/mermaid-js/mermaid-live-editor
+FreeCut by walterlow and contributors (MIT)
+https://github.com/walterlow/freecut
 
-The snapshots stay in .local/<name>/{A,B}. No build scripts are run.
+The snapshots stay in .local/<name>. No build scripts are run.
 """
 
 import argparse
@@ -18,6 +21,7 @@ import json
 import os
 import re
 import stat
+import tarfile
 import tempfile
 import time
 import zipfile
@@ -32,6 +36,22 @@ from urllib.request import Request, urlopen
 IT_TOOLS = {
     "A": ("2024.5.13-a0bc346", "9ea712c7fec17663ad89bfeaf976477b610d0b9e1d713a6056c15069ac926493"),
     "B": ("2024.10.22-7ca5933", "eef276d675db6053bdc65cd8482a566785561c70eed5035a0e05b0e627b0989d"),
+}
+
+# FreeCut PR #63, its base, and a later change to the export pipeline.
+FREECUT = {
+    "before": (
+        "c0b5dee8a6a883c0b112e9be405369041f20c5a5",
+        "54c009387a17bb60577273abfd51d7b95a27501382204b3e9066aaf4e3d6b8b7",
+    ),
+    "patched": (
+        "59f14fade8a6a9dab2f0747eeac6c61ea3b0699e",
+        "613a158969e676e44e860795a55b41d4c4f7f1713ab42c2c7044b2548f6d454e",
+    ),
+    "next": (
+        "83b8c9c147bdca306abce847c14e11502c98183e",
+        "0118a7434f55dbb6802fdbbcc7a17aa43bccb385e7411496b3b8c51a9ae266e8",
+    ),
 }
 
 # gh-pages commit and SHA-256 of its sorted, reachable Git blob manifest.
@@ -70,7 +90,7 @@ def checked_path(root, name):
     # Only the portable filenames used by these builds. Reject drive names,
     # dot segments, backslashes, empty segments and Windows device aliases.
     for part in name.split("/"):
-        if (not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", part)
+        if (not re.fullmatch(r"[A-Za-z0-9_$-][A-Za-z0-9_.$-]*", part)
                 or part.endswith(".")
                 or re.fullmatch(r"CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]", part.split(".")[0], re.I)):
             raise ValueError(f"Unsafe asset name: {name!r}")
@@ -96,6 +116,31 @@ def it_tools(root, version, expected):
                 raise ValueError(f"Unexpected ZIP member: {member.filename}")
             path = checked_path(root, member.filename.removeprefix("dist/"))
             save(path, bundle.read(member))
+
+
+def freecut(root, commit, expected):
+    archive = fetch(f"https://codeload.github.com/walterlow/freecut/tar.gz/{commit}")
+    if hashlib.sha256(archive).hexdigest() != expected:
+        raise ValueError(f"FreeCut source archive checksum mismatch: {commit}")
+    prefix = f"freecut-{commit}/"
+    inputs = {"index.html", "package.json", "package-lock.json", "tsconfig.json", "vite.config.ts", "LICENSE"}
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as bundle:
+        for item in bundle:
+            if not item.isfile() or not item.name.startswith(prefix):
+                continue
+            name = item.name.removeprefix(prefix)
+            if name == "public/.gitkeep" or not (name in inputs or name.startswith(("src/", "public/"))):
+                continue
+            save(checked_path(root, name), bundle.extractfile(item).read())
+    # All three snapshots share identical dependencies. Install them once
+    # in the parent directory, leaving each source tree untouched.
+    for name in ["package.json", "package-lock.json"]:
+        file = root.parent / name
+        data = (root / name).read_bytes()
+        if not file.exists():
+            save(file, data)
+        elif file.read_bytes() != data:
+            raise ValueError(f"Different FreeCut dependencies: {name}")
 
 
 def mermaid(root, commit, expected):
@@ -143,16 +188,17 @@ def mermaid(root, commit, expected):
 
 
 def main():
+    projects = {"it-tools": (IT_TOOLS, it_tools), "mermaid": (MERMAID, mermaid), "freecut": (FREECUT, freecut)}
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("project", choices=("it-tools", "mermaid"))
+    parser.add_argument("project", choices=projects)
     project = parser.parse_args().project
-    snapshots, download = (IT_TOOLS, it_tools) if project == "it-tools" else (MERMAID, mermaid)
+    snapshots, download = projects[project]
     base = Path(".local")
     destination = base / project
     if base.resolve() != base.absolute() or os.path.lexists(destination):
         raise ValueError(f"Refusing to follow a redirected .local or replace {destination}")
     base.mkdir(exist_ok=True)
-    # Publish the pair together only after every file has been verified.
+    # Move the set into place only after every file has been verified.
     with tempfile.TemporaryDirectory(dir=base) as folder:
         stage = Path(folder) / project
         for label, (revision, checksum) in snapshots.items():
@@ -163,11 +209,11 @@ def main():
         if os.path.lexists(destination):
             raise FileExistsError(destination)
         stage.rename(destination)
-    print(f"Ready: {destination / 'A'} and {destination / 'B'}")
+    print("Ready:", ", ".join(str(destination / label) for label in snapshots))
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as error:
+    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile, tarfile.TarError) as error:
         raise SystemExit(f"Download failed: {error}") from error

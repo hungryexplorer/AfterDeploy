@@ -4,7 +4,7 @@
 
 AfterDeploy serves two production builds on one local origin. Start on A, switch to B without touching the tab, then finish the task in Playwright. The same journey runs against each build on its own.
 
-[中文指南](docs/zh-CN.md) · [Real app experiments](examples/README.md) · [How verdicts work](docs/method.md) · [Sample report](docs/preview.png)
+[中文指南](docs/zh-CN.md) · [Real apps](examples/README.md) · [Verdict rules](docs/method.md) · [Report preview](docs/preview.png) · [PR summary](docs/sample-summary.md)
 
 ![Two real browser sessions. Both servers return HTTP 200. One tab loses a draft on reload, the other opens Preview with the text intact.](docs/demo.gif)
 
@@ -22,7 +22,7 @@ npx playwright install chromium
 npm run demo
 ```
 
-Open the printed HTML link. Each run gets its own folder under `afterdeploy-report/` with a JSON report and screenshots. On a machine with Chrome or Edge installed you can skip the browser download.
+Open the printed HTML link. Each run gets its own folder under `afterdeploy-report/` with screenshots, `report.json` and a [short Markdown summary](docs/sample-summary.md) for your pull request. On a machine with Chrome or Edge installed you can skip the browser download.
 
 | Simulated delivery policy | A → A | B → B | A → B, same tab |
 | --- | --- | --- | --- |
@@ -56,6 +56,12 @@ export default async function ({ page, deploy, check }) {
 node bin/afterdeploy.mjs test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
+**Already have two builds and Chrome or Edge?** Run from your app directory without cloning AfterDeploy. This fetches the CLI from GitHub and installs its dependency into npm's temporary execution environment. For repeatable CI, use a reviewed commit in place of `refs/heads/main`.
+
+```sh
+npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/refs/heads/main.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
+```
+
 - Await one switch. Await each named check in order. Return a boolean from each callback. A thrown assertion counts as a failed check.
 - Wait for the user-visible result inside a check. Verify saved state and the requested action separately. The [restore-only example](demo/recover.mjs) keeps the text but misses the first click.
 - Use `--mode all` to compare all three delivery policies. Gate CI on the policy you actually run. Swap `--from` and `--to` to rehearse a rollback.
@@ -69,14 +75,22 @@ node bin/afterdeploy.mjs test --from ./dist-A --to ./dist-B --flow ./journey.mjs
 
 A warm route that requests no old-only asset cannot earn a green build. [See evidence rules and limits](docs/method.md).
 
-## Tried on two public applications
+## Three real applications, three different failures
 
-We ran pinned builds **locally**, varying the asset policy. IT Tools could still load its homepage, but the JSON-to-YAML converter became unreachable. Mermaid Live Editor kept the edited source while displaying the old diagram. Both tasks succeeded when the previous assets were retained. [Reproduce both experiments](examples/README.md).
+We ran pinned historical builds **locally**. These are delivery simulations. They do not describe the sites' current behavior.
+
+| Application | What broke when old assets disappeared | With assets retained |
+| --- | --- | --- |
+| IT Tools | The JSON-to-YAML converter never opened. | Correct output |
+| Mermaid Live Editor | The source changed while the old diagram stayed on screen. | New diagram rendered |
+| FreeCut | A video export failed. A recovery fix brought the edited title back after reload. | Export succeeded on the first try |
+
+[Reproduce the experiments](examples/README.md) or [compare AfterDeploy with plain Playwright](docs/comparison.md). The difference is easiest to see when both builds are identical. Every UI check passes, but there is no evidence the test exercised a release.
 
 ## Scope
 
 For trusted, root-hosted static apps with code splitting. Playwright blocks service workers and routes requests to the local origin, which disables the HTTP cache. This isolates a cold lazy load. CDN behavior, backend compatibility, live sites, and service-worker updates are outside the model. Use synthetic data because screenshots and error messages can contain app content.
 
-Run `npm test` to exercise the host, browser journeys and verdicts. Contributions with a minimal failing journey or a reproducible false pass are especially useful.
+Run `npm test` to exercise the host, browser journeys and verdicts. Tried it on your own deployment? [Report a journey](https://github.com/hungryexplorer/AfterDeploy/issues/new?template=journey.md) with a small reproduction or a check the tool missed.
 
 [MIT](LICENSE) · [Contributing](CONTRIBUTING.md)

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { summarize, verdict } from '../src/verdict.mjs'
 import { renderReport } from '../src/report.mjs'
+import { renderSummary } from '../src/summary.mjs'
 
 function sample() {
   const tab = id => ({
@@ -19,6 +20,19 @@ test('a network miss alone is not a business failure', () => {
   assert.equal(verdict(trial).status, 'PASS')
   trial.transition.checks[1].ok = false
   assert.equal(verdict(trial).status, 'FAIL')
+})
+
+test('PR Markdown contains bounded types of evidence without paths, exceptions or application values', () => {
+  const c = sample()
+  c.transition.errors.push('sensitive text')
+  c.transition.problem = 'local error description'
+  c.transition.previousOnly.push({ path: '/private-path', status: 404, mime: 'text/plain' })
+  c.transition.checks = [{ name: 'Title | check\n#1 `@test`', ok: false, error: 'do not send' }]
+  const md = renderSummary({ cases: [{ ...c, ...verdict(c) }], status: 'UNVERIFIED' })
+  assert.match(md, /2 × 404/)
+  assert.match(md, /Title ｜ check #1 ˋ@testˋ/)
+  assert.match(md, /UNVERIFIED/)
+  assert.doesNotMatch(md, /private-path|lazy\.js|local error description|sensitive text|do not send/)
 })
 
 test('late old requests, navigations or unfinished chunks cannot verify a journey', () => {
@@ -44,6 +58,16 @@ test('both controls must pass before assigning a regression', () => {
     trial.transition.checks[1].ok = false
     assert.equal(verdict(trial).status, 'UNVERIFIED')
   }
+})
+
+test('a broken control is the primary diagnosis even when transition capture also failed', () => {
+  const trial = sample()
+  trial.after.checks[0].ok = false
+  trial.transition.problem = 'Could not capture final state'
+  assert.match(verdict(trial).reason, /BB failed without a release/)
+  trial.after.checks[0].ok = true
+  assert.match(verdict(trial).reason, /AB · Could not capture final state/)
+  assert.equal(verdict(trial).status, 'UNVERIFIED')
 })
 
 test('runner errors, mismatched checks and missing evidence never turn green', () => {

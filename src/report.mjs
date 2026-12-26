@@ -68,7 +68,7 @@ export function renderReport({ title, browser, cases }) {
   <body><main><header><div><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
     <rect width="32" height="32" rx="9" fill="#223537"/>
     <path d="M6 22 14 8h4l-8 14z" fill="#adf19d"/><path d="M15 22 21 12l5 10z" fill="white"/></svg>
-    AfterDeploy</div><a href="report.json">View JSON ↗</a></header>
+    AfterDeploy</div><div class="links"><a href="summary.md">PR summary ↗</a><a href="report.json">JSON ↗</a></div></header>
     <h1>${esc(title)}</h1>
     ${cases.map((c, i) => `<input type="radio" name="mode" id="mode-${c.mode}" ${i === 0 ? 'checked' : ''}>
       <label for="mode-${c.mode}">${policy[c.mode]} ${badge(c.status)}</label>`).join('')}

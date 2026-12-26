@@ -14,6 +14,7 @@
   "exports": "./src/run.mjs",
   "scripts": {
     "demo": "node demo/run.mjs",
+    "compare": "node demo/compare.mjs",
     "test": "node --test tests/*.test.mjs",
     "afterdeploy": "node bin/afterdeploy.mjs"
   },

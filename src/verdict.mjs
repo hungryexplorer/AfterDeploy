@@ -1,13 +1,14 @@
 export const modes = ['html', '404', 'retain']
 
 export function verdict({ before, after, transition }) {
-  for (const run of [before, after, transition]) {
-    if (run.problem) return { status: 'UNVERIFIED', reason: run.id + ' · ' + run.problem }
-  }
   for (const control of [before, after]) {
-    if (!control.checks.every(c => c.ok)) {
+    if (control.problem) return { status: 'UNVERIFIED', reason: control.id + ' · ' + control.problem }
+    if (!control.checks.length || !control.checks.every(c => c.ok)) {
       return { status: 'UNVERIFIED', reason: control.id + ' failed without a release. Fix the control first.' }
     }
+  }
+  if (transition.problem) {
+    return { status: 'UNVERIFIED', reason: transition.id + ' · ' + transition.problem }
   }
   const labels = run => JSON.stringify(run.checks.map(c => c.name))
   if (labels(before) !== labels(after) || labels(before) !== labels(transition)) {
@@ -25,8 +26,9 @@ export function verdict({ before, after, transition }) {
   }
   const failed = transition.checks.filter(c => !c.ok)
   if (failed.length) {
-    return { status: 'FAIL', reason: 'Both controls passed. ' + failed.length + ' of ' +
-      transition.checks.length + ' checks failed in the open tab.' }
+    const count = transition.checks.length
+    const subject = count === 1 ? 'The check' : failed.length + ' of ' + count + ' checks'
+    return { status: 'FAIL', reason: 'Both controls passed. ' + subject + ' failed in the open tab.' }
   }
   if (transition.errors.some(err => !before.errors.includes(err) && !after.errors.includes(err))) {
     return { status: 'UNVERIFIED', reason: 'The open tab raised a new uncaught exception. Inspect the evidence.' }

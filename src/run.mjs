@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import { startHost } from './host.mjs'
 import { modes, summarize, verdict } from './verdict.mjs'
 import { renderReport } from './report.mjs'
+import { renderSummary } from './summary.mjs'
 
 const message = err => String(err?.message ?? err).split('\n')[0].slice(0, 320)
 
@@ -63,6 +64,12 @@ async function runTab(browser, { from, to, mode, flow, dir, timeout, id }) {
     })
     page.on('response', res => {
       const request = res.request()
+      // Chromium may omit both completion events for a module worker
+      // rejected at the headers. No body can turn nosniff HTML into JS.
+      if (loading.has(request) && res.headers()['x-content-type-options'] === 'nosniff' &&
+          /^text\/html\b/i.test(res.headers()['content-type'])) {
+        finished(request)
+      }
       if (['switched', 'closed'].includes(state) && request.resourceType() === 'document' &&
         request.frame() === page.mainFrame()) run.documentLoads++
     })
@@ -173,6 +180,7 @@ export async function run({ from, to, flow, mode = 'html', out,
       schema: 1, title, browser: choice + ' ' + browser.version(), cases, ...summarize(cases),
     }
     await writeFile(join(dir, 'report.json'), JSON.stringify(report, null, 2) + '\n')
+    await writeFile(join(dir, 'summary.md'), renderSummary(report))
     await writeFile(join(dir, 'index.html'), renderReport(report))
     return { dir, report }
   } finally {

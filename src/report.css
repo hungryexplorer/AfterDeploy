@@ -4,6 +4,7 @@ main { max-width:1140px; padding:20px 28px 40px; margin:auto }
 header,header div,.network,.headline,label { display:flex; align-items:center; gap:12px }
 header { justify-content:space-between; font-weight:750; letter-spacing:-.5px; font-size:19px }
 header a { font-weight:500; color:#446162; text-decoration:none; font-size:14px; letter-spacing:0 }
+header a:hover { text-decoration:underline }
 h1 { font-size:clamp(28px,4vw,39px); letter-spacing:-1.6px; line-height:1.15; margin:27px 0 21px }
 h2 { font-size:19px; margin:30px 0 10px }
 input { position:absolute; opacity:0 }
@@ -41,6 +42,8 @@ details .pair { margin:16px 0 }
 .issue { color:#9d3327; overflow-wrap:anywhere }
 footer { font-size:13px; color:#496260; margin-top:20px }
 @media (max-width:680px) {
+  header { flex-wrap:wrap }
+  header .links { gap:8px }
   main { padding:16px }
   label { font-size:13px; padding:7px 8px }
   .pair { grid-template-columns:1fr }

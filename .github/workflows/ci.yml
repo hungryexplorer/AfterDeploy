@@ -22,6 +22,14 @@ jobs:
       - run: npm test
         env:
           AFTERDEPLOY_CHANNEL: chromium
-      - run: npm run demo
+      - name: Reproduce the intentional failures and the retained-asset fix
+        run: |
+          npm run demo
+          echo 'The demo deliberately reproduces two failures. Both are expected.' >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          cat afterdeploy-report/run-*/summary.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          AFTERDEPLOY_CHANNEL: chromium
+      - run: npm run compare
         env:
           AFTERDEPLOY_CHANNEL: chromium

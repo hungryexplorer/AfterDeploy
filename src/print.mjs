@@ -12,5 +12,6 @@ export function printReport({ report, dir }) {
       console.log('           ' + req.status + ' ' + req.mime + '  ' + req.path)
     }
   }
-  console.log('  ' + pathToFileURL(join(dir, 'index.html')).href + '\n')
+  console.log('  ' + pathToFileURL(join(dir, 'index.html')).href)
+  console.log('  PR summary · ' + pathToFileURL(join(dir, 'summary.md')).href + '\n')
 }

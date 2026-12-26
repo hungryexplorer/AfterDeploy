@@ -15,7 +15,7 @@ Each delivery policy gets three fresh browser contexts and three local servers. 
 1. Run the same trusted ESM function three times. Use one awaited switch and the same ordered list of unique, boolean checks. Keep the function independent of module-level state.
 2. A setup or journey error, a missing check, or a failing control makes the result `UNVERIFIED`. Catch expected failure conditions inside a named check. A thrown callback counts as a failed check and its first error line goes in the report.
 3. Require a post-switch GET for a script, worker or stylesheet present only in A. The host uses the browser's fetch destination and the actual files. Plain `fetch()` probes, query string changes and shared files do not qualify.
-4. If an observed old asset is still in flight at the final check, another old-only request arrives later, or a new main document responds after the final check, mark the run `UNVERIFIED`. Wait on application state inside the checks. The runner cannot predict a delayed failure after observation ends.
+4. If an observed old asset is still in flight at the final check, another old-only request arrives later, or a new main document responds after the final check, mark the run `UNVERIFIED`. A script or stylesheet served as `text/html` with `nosniff` is already unusable at the response headers. Chromium can omit subsequent completion events for rejected module workers. Wait on application state inside the checks. The runner cannot predict a delayed failure after observation ends.
 5. A failed check in a valid A → B run gives `FAIL`. With all checks passing, a new uncaught page error in the transition blocks `PASS`. A recovered network error alone is allowed.
 6. Across policies, a confirmed failure takes precedence over an unverified result. Inspect each policy in `report.json`.
 
@@ -30,6 +30,20 @@ node bin/afterdeploy.mjs test --from ../old/dist --to ../new/dist --mode 404 --f
 ```
 
 `--out` must be a new directory. Preserve the whole directory as a private CI artifact on failure. The HTML report uses relative PNG links. A setup error can exit before a report is written. Read the current exit code before relying on files from a previous job.
+
+`summary.md` is a compact Markdown table for code review. It includes the user-defined check names, policy verdicts and counts by response type. It omits page errors, screenshots and request paths. Use generic check names and review the text before sharing it. The CLI writes local files and never posts to a pull request.
+
+In a GitHub Actions step with `shell: bash`, the snippet below shows the outcome in the job summary and propagates the CLI exit code, including a failed test. Pick a fresh output directory each time.
+
+```sh
+code=0
+out="$RUNNER_TEMP/afterdeploy-$GITHUB_RUN_ATTEMPT"
+node bin/afterdeploy.mjs test --from ../old/dist --to ../new/dist --flow ../app/checkout.mjs --out "$out" || code=$?
+if [ -f "$out/summary.md" ]; then
+  cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+fi
+exit "$code"
+```
 
 For programmatic use, import `run` from `./src/run.mjs`. Pass `{ from, to, flow, mode, out }` with a function in `flow`. It returns `{ dir, report }`, including `report.exitCode` and one `report.cases` entry per policy. Output schema 1 includes `before`, `after` and `transition` with check outcomes, request logs, screenshots and page errors. `documentLoads` counts main document responses after the switch, including navigations.
 

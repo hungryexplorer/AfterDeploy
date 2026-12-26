@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test, { before, after } from 'node:test'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -52,6 +52,11 @@ test('CLI detects 200 HTML and 404 losses and proves retention succeeds', async 
   const html = await readFile(join(root, 'matrix/index.html'), 'utf8')
   assert.match(html, /text\/html/)
   assert.match(html, /retain-AB-after\.png/)
+  const summary = await readFile(join(root, 'matrix/summary.md'), 'utf8')
+  assert.match(summary, /HTML fallback \| Pass \| Pass \| \*\*FAIL\*\* \| 1 × 200 HTML/)
+  assert.match(summary, /1 × 404/)
+  assert.match(summary, /Keep old assets \| Pass \| Pass \| \*\*PASS\*\* \| 1 × 200 JS/)
+  assert.doesNotMatch(summary, /lighthouse|\.png|\.js|\.html|Timeout/)
 })
 
 test('keeping a draft without opening the preview is still a failed action', async () => {
@@ -80,16 +85,25 @@ test('missing switch, empty checks and a broken control are inconclusive', async
     await page.goto('/')
     await deploy.switchToNextVersion()
     await page.click('#preview')
-    await check('Broken assertion', async () => false)
+    await check('Broken assertion', async () => {
+      await page.locator('#result').waitFor()
+      return false
+    })
   }
   const noCheck = async ({ page, deploy }) => {
     await page.goto('/')
     await deploy.switchToNextVersion()
   }
   for (const [i, flow] of [broken, noCheck, async () => {}].entries()) {
-    const { report } = await run({ ...builds, flow, out: join(root, 'invalid-' + i) })
+    // Keep the renderer available so this test isolates a broken control
+    // without racing the editor's reload on an unrelated missing script.
+    const { report } = await run({ ...builds, flow, mode: 'retain', out: join(root, 'invalid-' + i) })
     assert.equal(report.exitCode, 2)
-    assert.match(report.cases[0].reason, /control|one switch/)
+    assert.match(report.cases[0].reason, i === 0 ? /AA failed without a release/ : /one switch/)
+    if (i === 0) {
+      assert.equal(report.cases[0].transition.problem, undefined)
+      assert.equal(report.cases[0].before.checks[0].error, undefined)
+    }
   }
 })
 
@@ -107,4 +121,35 @@ test('a fetch probe is not a script load, and off-origin traffic is blocked', as
   assert.equal(report.cases[0].transition.externalBlocked, 1)
   assert.equal(report.cases[0].transition.checks[0].ok, true)
   assert.doesNotMatch(JSON.stringify(report), /not-stored/)
+})
+
+test('a worker rejected for 200 HTML is a completed failure, not an unfinished request', async () => {
+  const from = join(root, 'worker-A')
+  const to = join(root, 'worker-B')
+  for (const [dir, file] of [[from, 'previous.js'], [to, 'current.js']]) {
+    await mkdir(dir)
+    await writeFile(join(dir, 'index.html'),
+      '<button>Render</button><output></output><script>' +
+      'document.querySelector("button").onclick = () => {' +
+      'const worker = new Worker("/' + file + '", { type: "module" });' +
+      'const output = document.querySelector("output");' +
+      'worker.onmessage = e => { output.textContent = e.data; };' +
+      'worker.onerror = e => { e.preventDefault(); output.textContent = "failed"; };' +
+      '};</script>')
+    await writeFile(join(dir, file), 'postMessage("ready")')
+  }
+  const flow = async ({ page, deploy, check }) => {
+    await page.goto('/')
+    await deploy.switchToNextVersion()
+    await page.click('button')
+    await check('Worker rendered', async () => {
+      await page.locator('output:not(:empty)').waitFor()
+      return await page.textContent('output') === 'ready'
+    })
+  }
+  const { report } = await run({ from, to, flow, mode: 'html', out: join(root, 'worker') })
+  const { transition, status, reason } = report.cases[0]
+  assert.equal(transition.previousOnly[0].mime, 'text/html')
+  assert.equal(transition.checks[0].ok, false)
+  assert.equal(status, 'FAIL', reason)
 })
