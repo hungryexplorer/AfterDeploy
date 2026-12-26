@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tideletter · Newsletter editor</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <div class="workspace">
+      <header>
+        <svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="11" fill="#143f3d"/>
+          <circle cx="20" cy="15" r="7" fill="#ff9362"/>
+          <path d="M7 20q6-5 13 0t13 0M7 26q6-5 13 0t13 0" stroke="#fff6de" stroke-linecap="round" stroke-width="2.6"/>
+        </svg>
+        <strong>Tideletter</strong>
+        <span class="context">Newsletter editor</span>
+        <span class="badge">Release <b id="release"></b></span>
+      </header>
+
+      <main>
+        <section class="editor" aria-labelledby="subject">
+          <div class="eyebrow issue">Issue 017</div>
+          <h1 id="subject">Field notes from the coast</h1>
+          <div class="audience">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8" r="3.5"/>
+              <path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 7m2 3q4 1 4 5"/>
+            </svg>
+            All subscribers
+          </div>
+          <div class="line">
+            <label for="draft">Message</label>
+            <span id="count"></span>
+          </div>
+          <textarea id="draft" placeholder="Start writing your letter…" autocomplete="off" spellcheck="false"></textarea>
+          <div class="line actions">
+            <span id="status" role="status"></span>
+            <button id="preview" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M1 12Q12-4 23 12Q12 28 1 12Z"/>
+                <circle cx="12" cy="12" r="3.5"/>
+              </svg>
+              Preview
+            </button>
+          </div>
+        </section>
+
+        <aside aria-labelledby="reader">
+          <img src="./coast.svg" alt="Red lighthouse on a rocky headland at sunset">
+          <div class="paper">
+            <div class="eyebrow" id="reader">Reader preview</div>
+            <div aria-live="polite">
+              <p id="waiting">Your letter will appear here.</p>
+              <p id="result" hidden></p>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </body>
+</html>

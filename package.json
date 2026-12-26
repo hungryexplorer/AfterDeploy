@@ -1,0 +1,26 @@
+{
+  "name": "afterdeploy-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Test a browser tab across two builds of your web app.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "bin": {
+    "afterdeploy": "./bin/afterdeploy.mjs"
+  },
+  "exports": "./src/run.mjs",
+  "scripts": {
+    "demo": "node demo/run.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "afterdeploy": "node bin/afterdeploy.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.62.1"
+  },
+  "devDependencies": {
+    "vite": "7.3.8"
+  }
+}

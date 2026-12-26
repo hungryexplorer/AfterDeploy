@@ -1,0 +1,6 @@
+node_modules/
+afterdeploy-report/
+.local/
+.env*
+*.log
+.DS_Store
