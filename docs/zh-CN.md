@@ -39,10 +39,10 @@ npm run demo
 node bin/afterdeploy.mjs test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
-已经有两个构建、测试脚本和 Chrome 或 Edge 时，也可以在自己的应用目录直接运行下面的命令。npm 会从 GitHub 获取工具并临时安装依赖，无需克隆仓库。CI 中建议把 `refs/heads/main` 换成已审阅的完整提交号。
+已经有两个构建、测试脚本和 Chrome 或 Edge 时，可以在自己的应用目录直接运行下面的命令。npm 会从 GitHub 获取[已验证的提交](https://github.com/hungryexplorer/AfterDeploy/commit/997c702cc18cc67df09afd99a9d91df051bedf36)，并在执行缓存里安装依赖，无需克隆仓库。我们在复测中发现，同一个分支地址可能复用旧版工具。下方使用固定的提交地址，升级时请替换其中的提交号。
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/refs/heads/main.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
+npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/997c702cc18cc67df09afd99a9d91df051bedf36.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
 工具分别运行 A → A、B → B、A → B。两组对照都成功，且观测到只存在于旧版的 JS 或 CSS 加载请求，才具备判断条件。一次通过只对该路径和策略有效。

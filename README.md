@@ -12,7 +12,7 @@ Both servers above returned **HTTP 200** for the old preview module. One served 
 
 ## Reproduce it locally
 
-Use Node.js 22.12+ or 24 LTS. The package is private to npm. Run it from a checkout.
+Use Node.js 22.12+ or 24 LTS. AfterDeploy is available from GitHub. The demo uses the full checkout.
 
 ```sh
 git clone https://github.com/hungryexplorer/AfterDeploy.git
@@ -56,10 +56,10 @@ export default async function ({ page, deploy, check }) {
 node bin/afterdeploy.mjs test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
-**Already have two builds and Chrome or Edge?** Run from your app directory without cloning AfterDeploy. This fetches the CLI from GitHub and installs its dependency into npm's temporary execution environment. For repeatable CI, use a reviewed commit in place of `refs/heads/main`.
+**Already have two builds and Chrome or Edge?** Run this command from your app directory without cloning AfterDeploy. It downloads the CLI from [a tested GitHub commit](https://github.com/hungryexplorer/AfterDeploy/commit/997c702cc18cc67df09afd99a9d91df051bedf36) and installs its dependency in npm's execution cache. Using a commit-specific URL prevents an older cached branch archive from being reused. To upgrade, change the commit in the URL.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/refs/heads/main.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
+npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/997c702cc18cc67df09afd99a9d91df051bedf36.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
 - Await one switch. Await each named check in order. Return a boolean from each callback. A thrown assertion counts as a failed check.
