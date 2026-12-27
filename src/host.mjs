@@ -57,18 +57,22 @@ async function lookup(root, name) {
   }
 }
 
-async function build(dir, label) {
+async function build(dir, label, entry) {
   if (typeof dir !== 'string' || !dir) throw new TypeError('Missing build directory: ' + label)
   const root = await realpath(dir)
-  const index = await lookup(root, 'index.html')
-  if (!index || index.mime !== 'text/html') throw new Error('Missing index.html in ' + label + ': ' + dir)
+  const index = await lookup(root, entry)
+  if (!index || index.mime !== 'text/html') throw new Error('Missing ' + entry + ' in ' + label + ': ' + dir)
   return { root, index }
 }
 
 /** Serve two immutable build directories from one loopback origin. */
-export async function startHost({ from, to, mode }) {
+export async function startHost({ from, to, mode, entry = 'index.html' }) {
   if (!['404', 'html', 'retain'].includes(mode)) throw new Error('Unknown serving mode: ' + mode)
-  const [a, b] = await Promise.all([build(from, 'from'), build(to, 'to')])
+  if (typeof entry !== 'string' || !/^[\w-][\w.-]*\.html$/i.test(entry) ||
+      requestPath('/' + entry) !== entry) {
+    throw new Error('Expected --entry to name a root HTML file such as plan.html')
+  }
+  const [a, b] = await Promise.all([build(from, 'from', entry), build(to, 'to', entry)])
   const requests = []
   const previousOnly = []
   let switched = false

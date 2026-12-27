@@ -7,13 +7,13 @@ import { printReport } from '../src/print.mjs'
 
 const usage = 'afterdeploy test --from <build A> --to <build B> --flow <journey.mjs>\n' +
   '  [--mode html|404|retain|all] [--out <folder>] [--timeout <ms>]\n' +
-  '  [--channel chromium|chrome|msedge]\n\n' +
+  '  [--entry index.html] [--channel chromium|chrome|msedge]\n\n' +
   'Defaults: html, afterdeploy-report, 30000 ms per tab, first available browser.\n' +
   'Exit: 0 passed, 1 regression, 2 unverified or invalid configuration.'
 
 try {
   const options = Object.fromEntries(
-    ['from', 'to', 'flow', 'mode', 'out', 'timeout', 'channel'].map(key => [key, { type: 'string' }]),
+    ['from', 'to', 'flow', 'mode', 'out', 'timeout', 'channel', 'entry'].map(key => [key, { type: 'string' }]),
   )
   const { values, positionals } = parseArgs({
     allowPositionals: true, options: { ...options, help: { type: 'boolean', short: 'h' } },

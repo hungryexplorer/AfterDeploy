@@ -169,3 +169,33 @@ test('rejects unsupported mode and missing index before listening', async t => {
   await assert.rejects(startHost({ from, to, mode: 'other' }), /Unknown serving mode/)
   await assert.rejects(startHost({ from, to: root, mode: '404' }), /Missing index\.html in to/)
 })
+
+test('a custom root document serves the home page, SPA routes and HTML fallback', async t => {
+  const { from, to } = await fixture(t, '404')
+  await writeFile(join(from, 'plan.html'), 'old plan')
+  await writeFile(join(to, 'plan.html'), 'new plan')
+  const host = await startHost({ from, to, mode: 'html', entry: 'plan.html' })
+  try {
+    const get = async path => (await fetch(host.origin + path)).text()
+    assert.equal(await get('/'), 'old plan')
+    assert.equal(await get('/plan'), 'old plan')
+    assert.equal(await get('/details'), 'detail page')
+    assert.equal(await get('/index.html'), htmlA)
+    host.switchToNext()
+    assert.equal(await get('/plan'), 'new plan')
+    assert.equal(await get(oldChunk), 'new plan')
+    assert.equal(host.requests.at(-1).source, 'fallback')
+  } finally {
+    await host.close()
+  }
+})
+
+test('both builds must contain the named root HTML file', async t => {
+  const { from, to } = await fixture(t, '404')
+  const open = entry => startHost({ from, to, mode: '404', entry })
+  await assert.rejects(open('old.html'), /Missing old\.html in to/)
+  for (const invalid of [null, '', 'asset.js', 'a/b.html', '../other.html', 'C:\\x.html',
+    '/plan.html', 'plan.html?k', 'plan%2fhome.html', 'con.html', '.hidden.html', ['plan.html']]) {
+    await assert.rejects(open(invalid), /Expected --entry/)
+  }
+})

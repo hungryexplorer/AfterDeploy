@@ -66,6 +66,37 @@ test('keeping a draft without opening the preview is still a failed action', asy
   assert.deepEqual(transition.checks.map(c => c.ok), [false, true])
 })
 
+test('the CLI can test untouched build directories with no index.html', async () => {
+  const from = join(root, 'non-index-A')
+  const to = join(root, 'non-index-B')
+  for (const [folder, name] of [[from, 'old'], [to, 'new']]) {
+    await mkdir(folder)
+    await writeFile(join(folder, 'plan.html'),
+      '<button onclick="import(`/' + name + '.js`)">Open</button>')
+    await writeFile(join(folder, name + '.js'), 'document.body.dataset.ready = "yes"')
+  }
+  const flow = join(root, 'plan.mjs')
+  await writeFile(flow, `export default async function ({page, deploy, check}) {
+    await page.goto('/plan')
+    await deploy.switchToNextVersion()
+    await page.getByText('Open').click()
+    await check('ready', async () => {
+      await page.locator('body[data-ready=yes]').waitFor()
+      return true
+    })
+  }`)
+  const output = join(root, 'non-index')
+  const args = ['bin/afterdeploy.mjs', 'test', '--from', from, '--to', to,
+    '--flow', flow, '--out', output, '--mode', 'retain', '--entry', 'plan.html']
+  const result = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 120000 })
+  assert.equal(result.status, 0, result.stderr + result.stdout)
+  const report = JSON.parse(await readFile(join(output, 'report.json'), 'utf8'))
+  assert.equal(report.entry, 'plan.html')
+  assert.equal(report.status, 'PASS')
+  assert.equal(report.cases[0].transition.previousOnly[0].path, '/old.js')
+  assert.match(await readFile(join(output, 'index.html'), 'utf8'), /plan\.html/)
+})
+
 test('CLI exits zero for a verified retained chunk, including rollback', async () => {
   const report = await cli('demo/flow.mjs', 'positive', 0, ['--mode', 'retain'])
   assert.equal(report.status, 'PASS')

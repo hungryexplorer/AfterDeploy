@@ -58,7 +58,7 @@ function panel({ mode, before, after, transition: tab, status, reason }) {
   </section>`
 }
 
-export function renderReport({ title, browser, cases }) {
+export function renderReport({ title, browser, cases, entry = 'index.html' }) {
   const rules = cases.map(c => `#mode-${c.mode}:checked ~ #panel-${c.mode} { display:block }`).join('\n')
   return `<!doctype html>
   <html lang="en"><head><meta charset="utf-8">
@@ -73,6 +73,6 @@ export function renderReport({ title, browser, cases }) {
     ${cases.map((c, i) => `<input type="radio" name="mode" id="mode-${c.mode}" ${i === 0 ? 'checked' : ''}>
       <label for="mode-${c.mode}">${policy[c.mode]} ${badge(c.status)}</label>`).join('')}
     ${cases.map(panel).join('')}
-    <footer>${esc(browser)} · Isolated tabs · Service workers blocked · HTTP cache disabled</footer>
+    <footer>${esc(browser)} · ${esc(entry)} · Isolated tabs · Service workers blocked · HTTP cache disabled</footer>
   </main></body></html>`
 }

@@ -34,7 +34,7 @@ Open the printed HTML link. Each run gets its own folder under `afterdeploy-repo
 
 ## Test your app
 
-Point to two **static build directories**, each with `index.html` at its root. Keep them immutable during the run. Choose a lazy route or interaction the user has yet to visit. Put this in `journey.mjs` and adapt the selectors.
+Point to two **static build directories**. The default entry file is `index.html`. If both builds use another root file, pass its name with `--entry plan.html`. Keep the directories immutable during the run. Choose a lazy route or interaction the user has yet to visit. Put this in `journey.mjs` and adapt the selectors.
 
 ```js
 export default async function ({ page, deploy, check }) {

@@ -24,8 +24,8 @@ async function openBrowser(channel) {
   }
 }
 
-async function runTab(browser, { from, to, mode, flow, dir, timeout, id }) {
-  const host = await startHost({ from, to, mode })
+async function runTab(browser, { from, to, entry, mode, flow, dir, timeout, id }) {
+  const host = await startHost({ from, to, entry, mode })
   const run = {
     id, checks: [], requests: host.requests, previousOnly: host.previousOnly,
     documentLoads: 0, externalBlocked: 0, errors: [], images: {},
@@ -152,7 +152,7 @@ async function outputFolder(out) {
 }
 
 /** Run a journey in two control tabs and an open tab for each delivery policy. */
-export async function run({ from, to, flow, mode = 'html', out,
+export async function run({ from, to, flow, mode = 'html', entry = 'index.html', out,
   channel = process.env.AFTERDEPLOY_CHANNEL, timeout = 30000, title = 'Open tab' }) {
   if (typeof flow !== 'function') throw new Error('Expected a default journey function')
   if (!from || !to) throw new Error('Pass both --from and --to build directories')
@@ -166,7 +166,7 @@ export async function run({ from, to, flow, mode = 'html', out,
   try {
     for (const policy of mode === 'all' ? modes : [mode]) {
       const trial = (a, b, label) => runTab(browser, {
-        from: a, to: b, mode: policy, flow, dir, timeout, id: policy + '-' + label,
+        from: a, to: b, entry, mode: policy, flow, dir, timeout, id: policy + '-' + label,
       })
       const sample = {
         mode: policy,
@@ -177,7 +177,7 @@ export async function run({ from, to, flow, mode = 'html', out,
       cases.push({ ...sample, ...verdict(sample) })
     }
     const report = {
-      schema: 1, title, browser: choice + ' ' + browser.version(), cases, ...summarize(cases),
+      schema: 1, title, entry, browser: choice + ' ' + browser.version(), cases, ...summarize(cases),
     }
     await writeFile(join(dir, 'report.json'), JSON.stringify(report, null, 2) + '\n')
     await writeFile(join(dir, 'summary.md'), renderSummary(report))
