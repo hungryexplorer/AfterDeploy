@@ -10,7 +10,9 @@ Each delivery policy gets three fresh browser contexts and three local servers. 
 
 `html` returns B's entry document for missing files. `404` returns an empty 404 for a missing file with an extension. `retain` gives B priority, then looks up missing non-HTML assets in A. Extensionless client routes fall back to the active shell. A request received before the switch stays with the original build.
 
-By default the entry document is `index.html`. Set `--entry plan.html` or `run({ entry: 'plan.html', ... })` to use that root filename in both directories. It supplies `/`, extensionless route fallbacks and missing-file responses in `html` mode. Explicit files and nested `index.html` pages still win. The host does not interpret provider-specific rewrite rules.
+By default the entry document is `index.html`. Set `--entry plan.html` or `run({ from, to, flow, entry: 'plan.html' })` to use that root filename in both directories. It supplies `/`, extensionless route fallbacks and missing-file responses in `html` mode. Explicit files and nested `index.html` pages still win. The host does not interpret provider-specific rewrite rules.
+
+If Chromium reports that it cannot capture a frame, AfterDeploy retries only that screenshot once within the original five-second budget. Retried frames are listed in `captureRetries` in the tab's JSON. Actions and checks are never repeated for a screenshot. A capture that still fails makes the result inconclusive.
 
 ## A verdict needs evidence
 

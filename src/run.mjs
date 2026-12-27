@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { capture } from './capture.mjs'
 import { startHost } from './host.mjs'
 import { modes, summarize, verdict } from './verdict.mjs'
 import { renderReport } from './report.mjs'
@@ -75,7 +76,10 @@ async function runTab(browser, { from, to, entry, mode, flow, dir, timeout, id }
     })
     const snap = async when => {
       const file = id + '-' + when + '.png'
-      await page.screenshot({ path: join(dir, file), timeout: 5000 })
+      if (await capture(page, join(dir, file))) {
+        run.captureRetries ??= []
+        run.captureRetries.push(when)
+      }
       run.images[when] = file
     }
     const deploy = {
