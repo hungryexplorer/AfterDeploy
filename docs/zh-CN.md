@@ -39,10 +39,10 @@ npm run demo
 node bin/afterdeploy.mjs test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
-已经有两个构建、测试脚本和 Chrome 或 Edge 时，可以在自己的应用目录直接运行下面的命令。npm 会从 GitHub 获取[已验证的提交](https://github.com/hungryexplorer/AfterDeploy/commit/997c702cc18cc67df09afd99a9d91df051bedf36)，并在执行缓存里安装依赖，无需克隆仓库。我们在复测中发现，同一个分支地址可能复用旧版工具。下方使用固定的提交地址，升级时请替换其中的提交号。
+已经有两个构建、测试脚本和 Chrome 或 Edge 时，可以在自己的应用目录直接运行下面的命令。npm 会从 GitHub 获取[已验证的提交](https://github.com/hungryexplorer/AfterDeploy/commit/75fa2af8fcd383cf00ffccdd28e67ca1a87bd4fe)，并在执行缓存里安装依赖，无需克隆仓库。我们在复测中发现，同一个分支地址可能复用旧版工具。下方使用固定的提交地址，升级时请替换其中的提交号。
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/997c702cc18cc67df09afd99a9d91df051bedf36.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
+npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/75fa2af8fcd383cf00ffccdd28e67ca1a87bd4fe.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
 工具分别运行 A → A、B → B、A → B。两组对照都成功，且观测到只存在于旧版的 JS 或 CSS 加载请求，才具备判断条件。一次通过只对该路径和策略有效。
@@ -54,6 +54,10 @@ npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/Afte
 | 2 | 证据不足、对照失败、流程不完整或配置错误 |
 
 `--mode all` 用来比较策略。CI 可以只检查生产环境实际采用的策略。`--out` 指定一个尚不存在的目录。默认每个标签页的流程时限是 30 秒。
+
+## 用真实项目试跑
+
+[三组固定版本的浏览器测试](../examples/pilots/README.md)分别覆盖 CertOps 的已缓存题库、Seed 的未提交输入，以及 Nautavo 在多次发布和回滚后的打印功能。它们都在本地运行。可以直接复制单个流程，也可以按文档从固定提交重新构建。复现脚本会核对预期失败和保留资源后的成功结果。给自己的项目接入 CI 时，请使用上面的 CLI，根据实际结果判定是否拦截发布。
 
 ## 验证范围
 

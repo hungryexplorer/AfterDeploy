@@ -56,10 +56,10 @@ export default async function ({ page, deploy, check }) {
 node bin/afterdeploy.mjs test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
-**Already have two builds and Chrome or Edge?** Run this command from your app directory without cloning AfterDeploy. It downloads the CLI from [a tested GitHub commit](https://github.com/hungryexplorer/AfterDeploy/commit/997c702cc18cc67df09afd99a9d91df051bedf36) and installs its dependency in npm's execution cache. Using a commit-specific URL prevents an older cached branch archive from being reused. To upgrade, change the commit in the URL.
+**Already have two builds and Chrome or Edge?** Run this command from your app directory without cloning AfterDeploy. It downloads the CLI from [a tested GitHub commit](https://github.com/hungryexplorer/AfterDeploy/commit/75fa2af8fcd383cf00ffccdd28e67ca1a87bd4fe) and installs its dependency in npm's execution cache. Using a commit-specific URL prevents an older cached branch archive from being reused. To upgrade, change the commit in the URL.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/997c702cc18cc67df09afd99a9d91df051bedf36.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
+npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/AfterDeploy/archive/75fa2af8fcd383cf00ffccdd28e67ca1a87bd4fe.tar.gz -- afterdeploy test --from ./dist-A --to ./dist-B --flow ./journey.mjs --mode html
 ```
 
 - Await one switch. Await each named check in order. Return a boolean from each callback. A thrown assertion counts as a failed check.
@@ -75,7 +75,17 @@ npm exec --yes --ignore-scripts --package=https://github.com/hungryexplorer/Afte
 
 A warm route that requests no old-only asset cannot earn a green build. [See evidence rules and limits](docs/method.md).
 
-## Three real applications, three different failures
+## Try a regression from a real application
+
+The [pinned browser tests](examples/pilots/README.md) check what a user can still do after a failed import. Choose a flow and run it against your own two builds, or use the reproduction script to prepare both versions.
+
+| Application | What the test catches |
+| --- | --- |
+| [CertOps](examples/pilots/README.md#certops) | An error loading one question pack hides another that was already cached. |
+| [Seed](examples/pilots/README.md#seed) | In a one-reload experiment the language switch succeeds, but the unsaved post title disappears. |
+| [Nautavo](examples/pilots/README.md#nautavo) | A tab can keep its route but lose Print after a second release or a rollback followed by a correction. |
+
+### More examples
 
 We ran pinned historical builds **locally**. These are delivery simulations. They do not describe the sites' current behavior.
 

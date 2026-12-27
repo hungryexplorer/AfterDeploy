@@ -2,6 +2,8 @@
 
 These are local delivery simulations on pinned public revisions. They make no claim about current deployment policies or user impact. No third-party application is bundled with AfterDeploy.
 
+For a cache error that hides a different question bank, a language switch with unsaved input, or a print dialog after rollback, try the [CertOps, Seed and Nautavo flows](pilots/README.md). Each has a runnable reproduction and a standalone journey file.
+
 Start in the AfterDeploy root after `npm ci` and browser installation. The optional download script uses Python 3.9+ with only the standard library. It verifies downloaded files and refuses to overwrite a snapshot directory. If you have already prepared the builds, just rerun the Node command.
 
 ## IT Tools
